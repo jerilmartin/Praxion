@@ -104,6 +104,45 @@ authorization decision.
 
 ## Changelog
 
+### 2026-12-04 — BaseAgent Activity-Log Reliability Review
+
+**What was done:**
+- Restored activity records for authorization denials and authorization-check errors.
+- Made activity-log persistence failures non-fatal so logging cannot replace an agent result or original exception.
+- Added focused BaseAgent unit cases for denied execution and activity-log failure handling.
+
+**Objective satisfied:** Supports FR-05 authorization accountability while preserving the fail-closed execution gate.
+
+**Verification:** All five BaseAgent unit tests pass as part of the 21-test suite.
+
+**Remaining:** Add database transaction tests for commit/rollback behavior.
+
+### 2026-12-04 — Terraform Discovery and IaC Scanning
+
+**What was done:**
+- Implemented Terraform resource discovery from local state and the checked-in simulated HCL configuration when no state exists.
+- Normalized Terraform resource addresses, types, provider, region, configuration, tags and status into the inventory shape.
+- Added database upserts for discovered infrastructure resources when a caller-owned async session is supplied.
+- Implemented asynchronous Checkov and Trivy execution with timeouts, missing-binary and malformed-output errors.
+- Normalized Checkov and Trivy misconfiguration results into a common finding format with severity, risk score and scanner context.
+- Added finding upserts and best-effort links to discovered resources; scan-all runs the CLI tools concurrently and persists sequentially.
+- Added tests for simulated HCL/state parsing, Checkov/Trivy result normalization, scanner JSON handling and idempotent resource/finding persistence.
+
+**Objectives satisfied:** Advances OBJ-1 / FR-01 inventory discovery and OBJ-2 / FR-02 security scanning from stubs to usable local workflows. No claim is made that Terraform has been applied or scanner binaries are present in every environment.
+
+**Verification:** Discovery/scanning tests pass; the full test suite passes with 21 tests. Ruff and Black pass for the changed Python files.
+
+**Remaining:** Exercise the installed Checkov/Trivy CLIs against the sample Terraform configuration, resolve the Checkov/NetworkX environment conflict, and wire discovery/scanning into the orchestrator and API workflow.
+
+### 2026-12-04 — Test Environment and Dependency Checks
+
+**What was done:**
+- Aligned the HTTPX pin with the Ollama client constraint and added SQLAlchemy asyncio support plus the SQLite async driver required by tests.
+- Aligned the OpenTelemetry API/SDK/exporter and FastAPI instrumentation pins after a dependency resolution check.
+- Ran the full unit, integration and simulation test suite: 21 passed.
+
+**Remaining:** Full `requirements.txt` installation is still blocked because Checkov requires NetworkX below 2.7 while Praxion pins NetworkX 3.4.2. The test environment was installed with the other application/test dependencies; Checkov and Trivy executables were unavailable for live scanner runs.
+
 ### 2026-11-25 — BaseAgent Iteration 1
 
 **What was done:**
@@ -186,8 +225,8 @@ authorization decision.
 ## Next Steps (Phase 1 → Phase 2)
 
 ### Immediate (Phase 1 completion)
-- [ ] `InfrastructureDiscoveryAgent.discover()` — parse Terraform state/output
-- [ ] `SecurityScanAgent.run_checkov()` / `run_trivy()` — real subprocess calls + result normalisation
+- [x] `InfrastructureDiscoveryAgent.discover()` — parse Terraform state or simulated HCL and upsert inventory
+- [x] `SecurityScanAgent.run_checkov()` / `run_trivy()` — async subprocess calls, result normalisation and finding upserts
 - [ ] `InfrastructureGraph.build_from_db()` — wire to DB query
 - [ ] Pydantic schemas (`app/schemas/`) for all endpoints
 - [ ] Alembic initial migration (`alembic revision --autogenerate -m "initial"`)
