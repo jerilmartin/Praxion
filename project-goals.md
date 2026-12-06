@@ -87,7 +87,7 @@ authorization decision.
 
 | ID | Requirement | Status |
 |----|-------------|--------|
-| FR-01 | Discover and maintain resource inventory | 🟡 Endpoint + model created; discovery logic TODO |
+| FR-01 | Discover and maintain resource inventory | 🔵 Discovery agent, repository upsert, infrastructure schemas, and REST API endpoints implemented |
 | FR-02 | Scan configurations and identify findings | 🟡 Endpoint + scanner wrappers stubbed |
 | FR-03 | Represent resource relationships and attack paths | 🟡 Graph module built; endpoint returns 501 |
 | FR-04 | Register agents and assign roles/permissions | 🟡 Model + endpoint stubbed |
@@ -103,6 +103,20 @@ authorization decision.
 ---
 
 ## Changelog
+
+### 2026-12-06 — Discovery REST Endpoints & Infrastructure Schemas (`SCRUM-12`)
+
+**What was done:**
+- Installed missing async database and test dependencies (`asyncpg`, `aiosqlite`, `pytest-asyncio`, `python-jose`, `passlib`) to resolve `ModuleNotFoundError: No module named 'asyncpg'`.
+- Added Pydantic v2 infrastructure schemas in `backend/app/schemas/infrastructure.py` (`InfrastructureResourceBase`, `InfrastructureResourceCreate`, `InfrastructureResourceRead`, `DiscoveryTriggerRequest`, `DiscoveryRunSummary`) and exported them in `backend/app/schemas/__init__.py`.
+- Added `InfrastructureResourceRepository` in `backend/app/db/repository.py` with filtered queries (`resource_type`, `environment`, `is_public`), pagination (`limit`, `offset`), and idempotent `upsert_many()`.
+- Updated `InfrastructureDiscoveryAgent` (`backend/agents/discovery/discovery_agent.py`) to accept optional `state_json` payloads, extract identifiers/ARNs and tags, and delegate persistence to `InfrastructureResourceRepository`.
+- Implemented `/api/v1/infrastructure/` REST endpoints (`POST /discover`, `GET /`, `GET /{resource_id}`) with OpenAPI response annotations, repository-backed filtering/pagination, and DB dependency injection.
+- Updated `tests/conftest.py` (in-memory `aiosqlite`, `ASGITransport`, `get_db` override) and added API integration tests in `tests/integration/test_api.py`.
+
+**Objectives satisfied:** Completes `FR-01` / `SCRUM-12` discovery API exposure and inventory querying.
+
+**Remaining:** Implement Pydantic schemas and REST endpoints for findings, agents, graph, governance, and remediation on their respective feature branches.
 
 ### 2026-12-04 — BaseAgent Activity-Log Reliability Review
 
@@ -225,10 +239,11 @@ authorization decision.
 ## Next Steps (Phase 1 → Phase 2)
 
 ### Immediate (Phase 1 completion)
-- [x] `InfrastructureDiscoveryAgent.discover()` — parse Terraform state or simulated HCL and upsert inventory
+- [x] `InfrastructureDiscoveryAgent.discover()` — parse Terraform state (including uploaded `state_json`) or simulated HCL and upsert inventory via `InfrastructureResourceRepository`
+- [x] `POST /api/v1/infrastructure/discover` & `GET /api/v1/infrastructure/` — infrastructure schemas, filtered/paginated REST endpoints, and API integration tests
 - [x] `SecurityScanAgent.run_checkov()` / `run_trivy()` — async subprocess calls, result normalisation and finding upserts
 - [ ] `InfrastructureGraph.build_from_db()` — wire to DB query
-- [ ] Pydantic schemas (`app/schemas/`) for all endpoints
+- [ ] Pydantic schemas (`app/schemas/`) for remaining endpoints (findings, agents, policies, approvals, remediation)
 - [ ] Alembic initial migration (`alembic revision --autogenerate -m "initial"`)
 
 ### Phase 2
