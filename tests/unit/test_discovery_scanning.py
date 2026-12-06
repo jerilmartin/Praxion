@@ -211,3 +211,52 @@ async def test_finding_upsert_is_idempotent(test_engine):
 
     assert count == 1
     assert saved.risk_score == 85.0
+
+
+@pytest.mark.asyncio
+async def test_discovery_agent_run_parses_and_persists_fixture_state_idempotently(test_engine):
+    import json
+    from pathlib import Path
+
+    class AllowGov:
+        async def authorize(self, agent_id, operation, resource):
+            return operation == "discover_infrastructure"
+
+    fixture_path = Path(__file__).resolve().parents[1] / "fixtures" / "simulated_terraform_state.json"
+    state_json = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+    session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
+    async with session_factory() as session:
+        agent = InfrastructureDiscoveryAgent(db_session=session, governance_agent=AllowGov())
+        first_run = await agent.run(state_json)
+        await session.commit()
+
+        assert len(first_run) == 3
+        assert agent.last_persist_summary["created_count"] == 3
+        assert agent.last_persist_summary["updated_count"] == 0
+
+        by_name = {item["name"]: item for item in first_run}
+        assert by_name["web_server"]["type"] == "compute"
+        assert by_name["web_server"]["provider"] == "aws"
+        assert (
+            by_name["web_server"]["configuration"]["arn"]
+            == "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0"
+        )
+        assert by_name["data-bucket-public"]["type"] == "storage"
+        assert by_name["app-admin-role"]["type"] == "iam"
+        assert by_name["app-admin-role"]["tags"] == {"env": "dev", "owner": "secops"}
+
+        # Re-run with modified tag to verify repository upsert updates rather than duplicates
+        state_json["values"]["root_module"]["resources"][0]["values"]["tags"]["env"] = "staging"
+        await agent.run(state_json)
+        await session.commit()
+
+        assert agent.last_persist_summary["created_count"] == 0
+        assert agent.last_persist_summary["updated_count"] == 3
+
+        total = await session.scalar(select(func.count()).select_from(InfrastructureResource))
+        updated_web = await session.scalar(
+            select(InfrastructureResource).where(InfrastructureResource.name == "web_server")
+        )
+        assert total == 3
+        assert updated_web.tags["env"] == "staging"
