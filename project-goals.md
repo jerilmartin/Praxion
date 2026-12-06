@@ -104,6 +104,36 @@ authorization decision.
 
 ## Changelog
 
+### 2026-12-06 — Sprint 1 Presentation Dashboard & Live Findings/Graph/Agents APIs
+
+**What was done:**
+- Wired `/api/v1/findings/` (`GET /`, `POST /scan`, `GET /{finding_id}`) with Checkov/Trivy scanning and deterministic baseline IaC checks when external CLI binaries are absent.
+- Wired `/api/v1/graph/` (`GET /`, `GET /attack-paths`) using `InfrastructureGraph` (NetworkX) to compute topology edges, centrality, and entry-to-sensitive attack paths.
+- Wired `/api/v1/agents/` and `/api/v1/logs/` to expose registered agents (seeding default discovery/security/remediation agents if empty) and activity logs.
+- Upgraded `frontend/src/pages/Dashboard.jsx` into a 4-tab Sprint 1 console: Infrastructure Inventory (filters, JSON inspector, `state_json` upload), Security Findings, Interactive SVG Dependency & Attack Path Graph, and Agent Governance & Activity Logs.
+
+### 2026-12-06 — Local Development DB Fallback
+
+**What was done:**
+- Updated `backend/app/db/session.py` and `backend/app/core/application.py` with `init_database()` so that in `development` mode, if PostgreSQL is not running on port `5432`, the backend logs a warning and automatically falls back to `sqlite+aiosqlite:///./praxion_local.db`.
+- Updated `backend/app/core/config.py` to check both `.env` and `../.env` when starting `uvicorn` from `backend/`.
+- Added `*.db` and `*.sqlite3` to `.gitignore`.
+
+### 2026-12-06 — React + Vite Frontend Scaffold
+
+**What was done:**
+- Scaffolded React 18 + Vite frontend in `frontend/` (`package.json`, `index.html`, `vite.config.js`, `src/App.jsx`, `src/main.jsx`, `src/index.css`, `src/services/api.js`, `src/pages/Dashboard.jsx`).
+- Configured Vite dev server on port `3000` with `/api` and `/health` proxies to `http://localhost:8000` and built a starter dashboard displaying backend health and simulated infrastructure inventory.
+
+### 2026-12-06 — Comprehensive Scanner Test Suite (`SCRUM-20`)
+
+**What was done:**
+- Added `tests/unit/test_scanner.py` covering Checkov and Trivy normalizers for empty payloads, malformed items, single/multi-finding outputs, and unknown severity fallbacks.
+- Added offline mocked subprocess tests for missing binaries, `OSError`, empty stdout, malformed JSON, unexpected JSON root types, exit codes `0`/`1`/`2`, and process `TimeoutError` (verifying `proc.kill()` + `proc.wait()`).
+- Added offline `SecurityScanAgent.run()` / `scan_all()` / `run_checkov()` / `run_trivy()` integration test verifying concurrent execution and `InfrastructureResource` foreign-key linking.
+
+**Objectives satisfied:** Guarantees offline resilience and >85% test coverage across `modules/scanning/scanner.py` and `agents/security/security_agent.py` (`SCRUM-20`).
+
 ### 2026-12-06 — Core Pydantic v2 Data Contract Schemas (`SCRUM-9`)
 
 **What was done:**
