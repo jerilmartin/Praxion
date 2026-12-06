@@ -104,6 +104,16 @@ authorization decision.
 
 ## Changelog
 
+### 2026-12-06 — InfrastructureDiscoveryAgent & Repository Upsert (`SCRUM-11`)
+
+**What was done:**
+- Updated `InfrastructureDiscoveryAgent.run()` and `discover()` (`backend/agents/discovery/discovery_agent.py`) to accept direct `state_json` payloads while preserving OPA authorization gating.
+- Extracted resource identifiers/ARNs, provider, resource type, configuration payload, and tags (`tags_all` / `tags`) across `values.root_module` and nested `child_modules`.
+- Moved persistence to repository-level `InfrastructureResourceRepository.upsert_many()` in `backend/app/db/repository.py` so re-discovery updates existing records rather than duplicating them.
+- Added Terraform state fixture `tests/fixtures/simulated_terraform_state.json` and end-to-end agent `run(state_json)` + idempotent upsert tests in `tests/unit/test_discovery_scanning.py`.
+
+**Objectives satisfied:** Completes `OBJ-1` / `FR-01` (`SCRUM-11`) InfrastructureDiscoveryAgent implementation.
+
 ### 2026-12-06 — Discovery REST Endpoints & Infrastructure Schemas (`SCRUM-12`)
 
 **What was done:**

@@ -91,6 +91,69 @@ class BaseRepository(Generic[ModelT]):
 
 
 class InfrastructureResourceRepository(BaseRepository):
+    """Repository for InfrastructureResource persistence and idempotent upserts."""
+
+    def __init__(self, db: AsyncSession):
+        from app.models.infrastructure import InfrastructureResource
+
+        self.model = InfrastructureResource
+        super().__init__(db)
+
+    async def upsert_many(
+        self, resources: list[dict[str, Any]]
+    ) -> tuple[list[Any], int, int]:
+        """
+        Idempotently insert or update discovered infrastructure resources.
+
+        Returns:
+            Tuple of (persisted_records, created_count, updated_count).
+        """
+        from app.models.infrastructure import InfrastructureResource, ResourceStatus, ResourceType
+
+        persisted: list[InfrastructureResource] = []
+        created_count = 0
+        updated_count = 0
+
+        for resource in resources:
+            res_type = resource.get("resource_type") or resource.get("type") or "other"
+            provider = resource.get("provider") or "simulated"
+            status_val = resource.get("status") or "active"
+
+            result = await self.db.execute(
+                select(InfrastructureResource).where(
+                    InfrastructureResource.name == resource["name"],
+                    InfrastructureResource.provider == provider,
+                )
+            )
+            record = result.scalar_one_or_none()
+            values = {
+                "resource_type": ResourceType(str(res_type).lower()),
+                "region": resource.get("region"),
+                "configuration": resource.get("configuration") or {},
+                "tags": resource.get("tags") or {},
+                "status": ResourceStatus(str(status_val).lower()),
+            }
+            if record is None:
+                record = InfrastructureResource(
+                    name=resource["name"],
+                    provider=provider,
+                    **values,
+                )
+                self.db.add(record)
+                created_count += 1
+            else:
+                for key, value in values.items():
+                    setattr(record, key, value)
+                updated_count += 1
+            persisted.append(record)
+
+        await self.db.flush()
+        for record in persisted:
+            await self.db.refresh(record)
+        return persisted, created_count, updated_count
+
+
+class InfrastructureResourceRepository(BaseRepository):
     """Repository for InfrastructureResource queries and idempotent upserts."""
 
     def __init__(self, db: AsyncSession):

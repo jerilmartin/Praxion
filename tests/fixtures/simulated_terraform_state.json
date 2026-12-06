@@ -1,0 +1,61 @@
+{
+  "format_version": "1.0",
+  "terraform_version": "1.9.0",
+  "values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_instance.web_server",
+          "type": "aws_instance",
+          "name": "web_server",
+          "values": {
+            "id": "i-0123456789abcdef0",
+            "arn": "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0",
+            "instance_type": "t3.medium",
+            "region": "us-east-1",
+            "tags": {
+              "env": "dev",
+              "team": "platform"
+            }
+          }
+        },
+        {
+          "address": "aws_s3_bucket.public_storage",
+          "type": "aws_s3_bucket",
+          "name": "public_storage",
+          "values": {
+            "id": "data-bucket-public",
+            "arn": "arn:aws:s3:::data-bucket-public",
+            "bucket": "data-bucket-public",
+            "public": true,
+            "tags": {
+              "env": "dev"
+            }
+          }
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.security",
+          "resources": [
+            {
+              "address": "module.security.aws_iam_role.admin_role",
+              "type": "aws_iam_role",
+              "name": "admin_role",
+              "values": {
+                "id": "app-admin-role",
+                "arn": "arn:aws:iam::123456789012:role/app-admin-role",
+                "name": "app-admin-role",
+                "tags": {
+                  "env": "dev",
+                  "owner": "secops"
+                }
+              }
+            }
+          ],
+          "child_modules": []
+        }
+      ]
+    }
+  }
+}
