@@ -48,6 +48,10 @@ infrastructure/**/.terraform.lock.hcl
 ml/models/*.pkl
 ml/models/*.joblib
 
+# Database
+*.db
+*.sqlite3
+
 # Docker
 *.log
 

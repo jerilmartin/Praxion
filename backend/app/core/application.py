@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.api.v1.router import api_router
 from app.api.v1.endpoints.health import router as health_router
 from app.core.exceptions import register_exception_handlers
-from app.db.session import engine
+from app.db.session import init_database
 from app.db.base import Base
 
 
@@ -40,7 +40,6 @@ def create_app() -> FastAPI:
     @application.on_event("startup")
     async def on_startup():
         # Create tables (dev only; use Alembic in production)
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+        await init_database(Base.metadata)
 
     return application
