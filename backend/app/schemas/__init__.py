@@ -2,12 +2,27 @@
 Pydantic v2 schema exports.
 """
 
+from app.schemas.agent import (
+    AgentBase,
+    AgentCreate,
+    AgentRead,
+    AgentRunStateEnum,
+    AgentStatusEnum,
+)
 from app.schemas.common import (
     ErrorResponse,
     HealthResponse,
     IDResponse,
     MessageResponse,
     PaginatedResponse,
+)
+from app.schemas.finding import (
+    FindingStatusEnum,
+    ScannerTypeEnum,
+    SecurityFindingBase,
+    SecurityFindingCreate,
+    SecurityFindingRead,
+    SeverityEnum,
 )
 from app.schemas.infrastructure import (
     DiscoveryRunSummary,
@@ -20,9 +35,15 @@ from app.schemas.infrastructure import (
 )
 
 __all__ = [
+    "AgentBase",
+    "AgentCreate",
+    "AgentRead",
+    "AgentRunStateEnum",
+    "AgentStatusEnum",
     "DiscoveryRunSummary",
     "DiscoveryTriggerRequest",
     "ErrorResponse",
+    "FindingStatusEnum",
     "HealthResponse",
     "IDResponse",
     "InfrastructureResourceBase",
@@ -32,4 +53,9 @@ __all__ = [
     "PaginatedResponse",
     "ResourceStatusEnum",
     "ResourceTypeEnum",
+    "ScannerTypeEnum",
+    "SecurityFindingBase",
+    "SecurityFindingCreate",
+    "SecurityFindingRead",
+    "SeverityEnum",
 ]

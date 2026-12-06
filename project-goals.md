@@ -104,6 +104,16 @@ authorization decision.
 
 ## Changelog
 
+### 2026-12-06 — Core Pydantic v2 Data Contract Schemas (`SCRUM-9`)
+
+**What was done:**
+- Implemented Pydantic v2 security finding schemas in `backend/app/schemas/finding.py` (`SeverityEnum`, `FindingStatusEnum`, `ScannerTypeEnum`, `SecurityFindingBase`, `SecurityFindingCreate`, `SecurityFindingRead`) with CVE/CWE pattern validation, risk score bounds (`0.0`–`100.0`), and remediation metadata.
+- Implemented Pydantic v2 agent schemas in `backend/app/schemas/agent.py` (`AgentStatusEnum`, `AgentRunStateEnum`, `AgentBase`, `AgentCreate`, `AgentRead`) with run state, status flags, and execution context.
+- Exported all infrastructure, finding, agent, and common schemas from `backend/app/schemas/__init__.py`.
+- Added validation, serialization, deserialization, and malformed-input unit tests in `tests/unit/test_schemas.py`.
+
+**Objectives satisfied:** Establishes strict Pydantic v2 data contracts for `FR-01`, `FR-02`, and `FR-04` (`SCRUM-9`).
+
 ### 2026-12-06 — InfrastructureDiscoveryAgent & Repository Upsert (`SCRUM-11`)
 
 **What was done:**
