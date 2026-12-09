@@ -104,6 +104,13 @@ authorization decision.
 
 ## Changelog
 
+### 2026-12-09 — Supabase PostgreSQL Environment & `asyncpg` Pooler Support
+
+**What was done:**
+- Updated `.env.example` (and created `.env`) with Supabase PostgreSQL connection templates (`DATABASE_URL` and `SYNC_DATABASE_URL`).
+- Updated `backend/app/db/session.py` (`_prepare_async_db_args`) to normalize `sslmode=require` into `asyncpg`'s `ssl="require"`, strip `pgbouncer=true`, and set `statement_cache_size=0` for Supabase pooler connections.
+- Added unit tests in `tests/unit/test_db_session.py` verifying Supabase URL parsing and engine creation.
+
 ### 2026-12-06 — Sprint 1 Presentation Dashboard & Live Findings/Graph/Agents APIs
 
 **What was done:**
